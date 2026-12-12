@@ -11,7 +11,7 @@ All ten assignments live in **one project**, and each builds on the previous one
 | [`assignments/1.md`](https://github.com/mrinal1224/React-Native-2028/blob/main/assignments/1.md): Class 1 & 2 | A1–A5 | [A1](#assignment-1--foundation-campusstore-home) · [A2](#assignment-2--interactive-home--data-driven-categories) · [A3](#assignment-3--category-navigation) · [A4](#assignment-4--product-data-and-reusable-cards) · [A5](#assignment-5--complete-campusstore-browsing-experience) |
 | [`assignments/2.md`](https://github.com/mrinal1224/React-Native-2028/blob/main/assignments/2.md): Week 3 backend | A6–A10 | [A6](#assignment-6--build-the-campusstore-database) · [A7](#assignment-7--seed-and-query-a-real-campus-catalogue) · [A8](#assignment-8--secure-and-test-the-campusstore-data-api) · [A9](#assignment-9--connect-expo-and-load-live-categories) · [A10](#assignment-10--complete-the-live-product-catalogue) |
 
-Other sections: [Setup](#setup--run) · [Architecture](#final-architecture) · [How the evidence was captured](#how-the-screenshots-and-videos-were-captured) · [Known limitations](#known-limitations) · [Milestone snapshots](#milestone-snapshots-and-tags)
+Other sections: [Final UI](#final-ui-quick-commerce-refresh) · [Setup](#setup--run) · [Hosted Supabase checklist](#hosted-supabase-checklist) · [Architecture](#final-architecture) · [How the evidence was captured](#how-the-screenshots-and-videos-were-captured) · [Known limitations](#known-limitations) · [Milestone snapshots](#milestone-snapshots-and-tags)
 
 ---
 
@@ -32,7 +32,7 @@ npx supabase start          # starts Postgres + Data API + Studio in Docker (con
 npx supabase status         # prints API URL (http://127.0.0.1:54321) and the PUBLISHABLE key
 ```
 
-**Option B: hosted Supabase project:** create a project at supabase.com. Then copy its **Project URL** and **Publishable key** from *Project Settings → API Keys*.
+**Option B: hosted Supabase project:** follow the step-by-step [Hosted Supabase checklist](#hosted-supabase-checklist).
 
 Then run the SQL files **in this order** (in the Supabase **SQL Editor**, or with `psql`):
 
@@ -66,6 +66,53 @@ npx expo start        # press a (Android), i (iOS), w (web), or scan the QR code
 npm run typecheck     # tsc --noEmit
 npm run lint          # expo lint
 ```
+
+### Hosted Supabase checklist
+
+Every file needed is in this repo. The steps below move the same database onto a free hosted project.
+
+1. **Create the project** at [supabase.com](https://supabase.com) → *New project*. Keep the database password in a password manager. It is **never** used by the app.
+2. **Schema (A6):** *SQL Editor* → paste [`database/schema.sql`](database/schema.sql) → **Run**.
+3. **Constraint tests (A6):** paste [`database/tests/a6-constraint-tests.sql`](database/tests/a6-constraint-tests.sql). The SQL Editor stops at the first error, and every "expect ERROR" statement is meant to fail. So highlight **one statement at a time** and use *Run selected*, screenshotting each error.
+4. **Seed (A7):** run [`database/seed.sql`](database/seed.sql) **twice**. The second run must report 0 new rows.
+5. **Manual row (A7):** *Table Editor → products → Insert → Insert row*. Fill in the values below and save:
+
+   | Field | Value |
+   |---|---|
+   | name | `Cotton Bath Towel` |
+   | image | the URL in [`database/seed-manual-row.sql`](database/seed-manual-row.sql) |
+   | quantity | `1 towel · 70×140 cm` |
+   | price | `249` |
+   | stock | `18` |
+   | category_id | the id of *Room Essentials* |
+6. **Queries (A7):** run [`database/queries.sql`](database/queries.sql) and screenshot each result.
+7. **Permissions (A8):** run [`database/permissions.sql`](database/permissions.sql) twice, then [`database/tests/a8-verify-permissions.sql`](database/tests/a8-verify-permissions.sql).
+8. **Keys:** *Project Settings → API Keys*. Copy the **Project URL** and the **Publishable key** (`sb_publishable_…`) into `.env`. Never use the secret key.
+9. **Postman (A8):** `npm run test:api` runs the whole collection against the project in `.env` with Newman and saves a **redacted** log to `database/evidence/hosted/`. The `is_available` demo works like this:
+   - run `update public.products set is_available = false where name = 'Cold Coffee Can';` in the SQL Editor, then `npm run test:api -- --hidden` (expects 0 rows)
+   - set it back to `true`, then `npm run test:api -- --restored` (expects 1 row)
+
+   You can also import the two files in [`postman/`](postman) into the Postman app and fill `baseUrl` and `publishableKey` in the environment. Don't export the environment with the key filled in.
+10. **App:** `npx expo start`, scan the QR code with Expo Go. A hosted URL works on a real phone without any LAN-IP change.
+
+### Hosted deployment: done ✅
+
+The **CampusStore : React-Native** project (`uxzuipodyxqqfkmrhgkf`, region ap-southeast-1) was set up entirely with the **Supabase CLI**: `supabase link`, then `supabase db query --remote` for every SQL file. That runs SQL over the Management API, so no database password was needed. Each statement was sent separately and its result saved. All output is in [`database/evidence/hosted/`](database/evidence/hosted), with the key redacted.
+
+| Step | Result | Evidence |
+|---|---|---|
+| A6 schema | tables, constraints, RLS created | [`a6-schema-run.txt`](database/evidence/hosted/a6-schema-run.txt) |
+| A6 constraint tests | generated id ✅. NULL name, forced id, orphan FK, negative price and delete-with-products all **rejected**. Tables still empty afterwards | [`a6-constraint-tests.txt`](database/evidence/hosted/a6-constraint-tests.txt) |
+| A7 seed ×2 | 6 categories / 14 products after **both** runs (no duplicates). Category ids 5–10 | [`a7-seed-run.txt`](database/evidence/hosted/a7-seed-run.txt) |
+| A7 15th product | "Cotton Bath Towel" added with [`seed-manual-row.sql`](database/seed-manual-row.sql), the SQL twin of the Table Editor insert. The CLI cannot click through the dashboard; the Table Editor version is shown in the local A7 screenshots | [`a7-manual-row.txt`](database/evidence/hosted/a7-manual-row.txt) |
+| A7 queries | same results as local: 6 / 15 / 4 / 2 / 5 rows, Exam Kits = 0, Q7 `UPDATE` hits exactly 1 row | [`a7-queries.txt`](database/evidence/hosted/a7-queries.txt) |
+| A8 permissions ×2 | exactly 2 SELECT policies, RLS on, `anon`/`authenticated` = SELECT only | [`a8-permissions-run.txt`](database/evidence/hosted/a8-permissions-run.txt) · [`a8-verify-permissions.txt`](database/evidence/hosted/a8-verify-permissions.txt) |
+| A8 Postman (`npm run test:api`) | **21/21** full run. Hidden product → 0 rows (2/2), restored → 1 row (2/2) | [`postman-full.txt`](database/evidence/hosted/postman-full.txt) · [`postman-hidden.txt`](database/evidence/hosted/postman-hidden.txt) · [`postman-restored.txt`](database/evidence/hosted/postman-restored.txt) |
+| A8 denied writes | PATCH and POST with the publishable key → **401 `permission denied for table products`**, price unchanged | [`a8-request-response.txt`](database/evidence/hosted/a8-request-response.txt) |
+| Security advisor | Supabase's auto-RLS helper `rls_auto_enable()` was callable by `anon`. EXECUTE was revoked, and `supabase db advisors` now reports **0 issues** | [`a8-advisor-fix.sql`](database/evidence/hosted/a8-advisor-fix.sql) · [`.txt`](database/evidence/hosted/a8-advisor-fix.txt) |
+| A9/A10 app | `.env` points at the hosted project. The app loads categories and products from `uxzuipodyxqqfkmrhgkf.supabase.co` | [`docs/screenshots/hosted/`](docs/screenshots/hosted) |
+
+Product ids on the hosted project differ from the local ones (e.g. Cold Coffee Can is 10 instead of 8). Nothing depends on them, because every query and test resolves rows by name.
 
 ---
 
@@ -108,6 +155,7 @@ campusstore-mobile/
 │   │   └── category/
 │   │       └── [id].tsx        dynamic category screen
 │   ├── components/
+│   │   ├── CatalogImage.tsx    remote photo + graceful fallback (shared by every card)
 │   │   ├── CategoryCard.tsx
 │   │   ├── ProductCard.tsx
 │   │   ├── app-tabs.tsx        native tabs (Android/iOS)
@@ -117,8 +165,11 @@ campusstore-mobile/
 │   │   ├── category.ts
 │   │   └── product.ts
 │   └── utils/show-alert.ts     Alert.alert on device, window.alert on web
+├── scripts/run-postman.mjs     `npm run test:api`: Newman run with a redacted log
 ├── supabase/config.jsonc       local Supabase stack config (no secrets)
+├── docs/IMAGE_CREDITS.md       source + licence of every product/category photo
 ├── docs/screenshots/a1 … a10   evidence screenshots per assignment
+├── docs/screenshots/final      final UI walkthrough
 ├── docs/videos/                demo videos per assignment
 ├── .env.example                blank placeholders
 └── README.md
@@ -358,7 +409,7 @@ The A5 app was unchanged and still used local arrays at this milestone.
 | 1 | ≥5 original categories | **6**: Stationery, Snacks & Drinks, Study Gear, Bottles & Flasks, Room Essentials, Exam Kits (deliberately empty) |
 | 2 | ≥15 products, ≥2 per populated category, one odd count | **15**: 4 / **3** / **3** / 2 / **3** / 0 |
 | 3 | Real generated IDs, no sequential assumption | `seed.sql` joins on `category.name`. The A6 tests had already used up IDs 1–4, so the seeded categories got **5–10**, and the Table Editor row got product id **32** |
-| 4 | Numeric prices, meaningful pack sizes, HTTPS images | `numeric(10,2)`, e.g. "Pack of 4 · 280 g". Images are **temporary** `https://placehold.co/…png` raster placeholders |
+| 4 | Numeric prices, meaningful pack sizes, HTTPS images | `numeric(10,2)`, e.g. "Pack of 4 · 280 g". Images are real HTTPS photos from **Wikimedia Commons** (free licences, credited in [`docs/IMAGE_CREDITS.md`](docs/IMAGE_CREDITS.md)) |
 | 5 | Seed SQL in `database/`, one Table Editor insert + batch insert, no duplicates | 14 rows by batch SQL, "Cotton Bath Towel" **inserted by hand in the Table Editor** (screenshots 04–06). `ON CONFLICT DO NOTHING` + unique keys: a second run inserts `0` rows ([evidence](database/evidence/a7-seed-run.txt)) |
 | 6 | Separate query exercise file | [`database/queries.sql`](database/queries.sql) → results in [`a7-queries.txt`](database/evidence/a7-queries.txt) |
 | 7 | Documented results, no destructive bulk updates | Only one targeted `UPDATE … WHERE name = … AND category_id = …` → `UPDATE 1` |
@@ -374,7 +425,7 @@ The A5 app was unchanged and still used local arrays at this milestone.
 | Q4b all by price ascending | ₹30 … ₹1150 (calculator) |
 | Q5 products JOIN category names | 15 rows with category names |
 | Q6 count per category (LEFT JOIN) | Stationery 4, Snacks & Drinks 3, Study Gear 3, Bottles & Flasks 2, Room Essentials 3, **Exam Kits 0** |
-| Q7 targeted image update | Steel Water Bottle image → `…text=Steel+Bottle+v2`, `UPDATE 1`, verified. Only 1 row has the v2 image |
+| Q7 targeted image update | Steel Water Bottle image → `…/Stainless_Steel_Water_Bottle.jpg`, `UPDATE 1`, verified. Exactly 1 row uses the new image |
 | Integrity | 0 orphan products |
 
 <p>
@@ -461,7 +512,7 @@ No mobile SDK integration was added at this milestone.
 | 1 | `Product` → `src/types/product.ts` with `category_id`, numeric price | `categoryId` replaced by `category_id` everywhere |
 | 2 | Read route id, `maybeSingle` for category, `eq('category_id')` for products, `Promise.all` | Both queries run in parallel in `src/app/category/[id].tsx` |
 | 3 | Refetch on id change, reset stale data, distinguish loading / failure / not found / empty, stale-response guard | Effect deps `[id, isValidId, reloadCount]`. Each result is tagged with the id it was fetched for, and a result for a different id is never rendered (it shows "loading" instead). `isActive` guard |
-| 4 | IDs → strings, price → `Number()`, real DB images, reusable `ProductCard` | ✅ e.g. the A7 "Steel Bottle v2" image comes from the database |
+| 4 | IDs → strings, price → `Number()`, real DB images, reusable `ProductCard` | ✅ e.g. the steel-bottle photo changed by A7's Q7 `UPDATE` is what the app shows |
 | 5 | 2-column FlatList, stable keys, title, real count, empty component, odd-count fix with a layout-only cell | Odd counts get one `{ id: '__spacer', spacer: true }` **UI-only** cell, which is never stored and never counted. Header count uses `products.length` |
 | 6 | Remove local catalogue files and runtime imports | `src/data/` deleted. `grep` finds no `@/data` imports |
 | 7 | ADD stays a placeholder alert | ✅ |
@@ -486,15 +537,44 @@ No mobile SDK integration was added at this milestone.
 <img src="docs/screenshots/a10/09-unknown-numeric-id-not-found.png" width="200" alt="not found">
 </p>
 
+> A1–A9 screenshots show the app **as it looked at that milestone**. A10 and the section below show the final design.
+
+---
+
+## Final UI: quick-commerce refresh
+
+After A10 the app got a visual pass inspired by **quick-commerce apps** (Zepto / Blinkit style): bold header, instant-pickup promise, image-first tiles and green **ADD** buttons. The colours, copy and campus theme are CampusStore's own. No data, query or behaviour requirement changed; every A10 state (loading, error, not found, empty, odd count, live update) was re-captured in the new design. 🎬 **Demo:** [`docs/videos/final-demo.webm`](docs/videos/final-demo.webm)
+
+| Area | What changed |
+|---|---|
+| Home header | Violet header with the "Pickup in 12 minutes" promise, campus location and an "Open till 10 PM" chip. The search bar **sticks** to the top while scrolling |
+| Promo banners | Horizontal banners (exam kit, late-night snacks, hydration). Each one opens its category, which is looked up **by name** from the live data, never by a hard-coded id |
+| Categories | 3-column tiles with real photos on pastel backgrounds |
+| Category screen | **Category chips** to switch categories without going back (`router.setParams`). Header shows the live item count and a pickup pill |
+| Product cards | Square photo, "READY IN 12 MIN" tag, 2-line name, pack size, ₹ price, green outlined **ADD** |
+| Images | Real photos from Wikimedia Commons ([credits](docs/IMAGE_CREDITS.md)) stored in the database `image` column. `CatalogImage` shows a letter fallback if a photo fails to load, and on Android/iOS it sends a descriptive `User-Agent`, which Wikimedia's image servers require |
+| Explore | "How it works" steps and store info cards |
+
+<p>
+<img src="docs/screenshots/final/01-home-hero-banners.png" width="200" alt="home">
+<img src="docs/screenshots/final/02-home-category-grid.png" width="200" alt="category grid">
+<img src="docs/screenshots/final/05-chip-switches-to-stationery.png" width="200" alt="category chips">
+<img src="docs/screenshots/final/10-explore.png" width="200" alt="explore">
+</p>
+
+More: [all final screenshots](docs/screenshots/final).
+
 ---
 
 ## Known limitations
 
-- **Placeholder images:** all images are temporary raster PNGs from `placehold.co`. With no network, or if that host is down, cards show their pale background instead of an image. The data model and rendering are unaffected.
+- **Remote images:** photos load from `upload.wikimedia.org`. With no network, cards show a letter fallback ("Image unavailable") instead of a broken image. The data model and rendering are unaffected.
 - **Local Supabase URL:** `http://127.0.0.1:54321` only works on the same computer. Phones need the LAN IP or a hosted project (see [Setup](#setup--run)).
 - **Evidence captured on web:** see [How the screenshots and videos were captured](#how-the-screenshots-and-videos-were-captured). On Android/iOS the same code renders native tabs and native alerts.
 - **Identity gaps:** IDs are not consecutive (categories 5–10, a product with id 32). Failed inserts, rolled-back tests and `ON CONFLICT` re-runs all consume sequence values. That's expected, and it's why nothing in the app or SQL hard-codes IDs.
 
 ## Milestone snapshots and tags
 
-The brief asks for tags `assignment-1` … `assignment-10`. This folder is not a git repository yet, so a copy of each milestone's source is kept next to this project in [`../milestone-snapshots/assignment-N/`](../milestone-snapshots). These copies exclude `node_modules`, media and `.env`. To rebuild the milestone history, copy each snapshot over the project in order, then commit and tag it (`git tag assignment-N`). Screenshots and videos for every milestone are already in `docs/`.
+The brief asks for tags `assignment-1` … `assignment-10`. The source of each milestone is kept in [`../milestone-snapshots/assignment-N/`](../milestone-snapshots), without `node_modules`, media or `.env`. `assignment-10` is the final code, including the UI refresh. Screenshots and videos for every milestone are already in `docs/`.
+
+To tag the current final state: `git tag assignment-10 && git push origin assignment-10`. To build the full A1→A10 history instead, copy each snapshot over the project in order, and commit and tag after each copy.

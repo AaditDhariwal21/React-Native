@@ -60,7 +60,7 @@ values ('ID test category', 'https://placehold.co/400x300/png?text=Test')
 returning id, name, created_at;
  id |       name       |          created_at           
 ----+------------------+-------------------------------
-  1 | ID test category | 2026-12-12 09:16:53.262722+00
+  1 | ID test category | 2026-12-12 16:02:42.621912+00
 (1 row)
 
 INSERT 0 1
@@ -68,20 +68,20 @@ rollback;
 ROLLBACK
 -- 5. expect ERROR: required field cannot be null
 insert into public.category (name, image) values (null, 'https://placehold.co/400x300/png');
+ERROR:  null value in column "name" of relation "category" violates not-null constraint
+DETAIL:  Failing row contains (2, null, https://placehold.co/400x300/png, 2026-12-12 16:02:42.622983+00).
 -- 6. expect ERROR: an explicit id cannot be forced into an "always" identity column
 insert into public.category (id, name, image) values (42, 'Forced id', 'https://placehold.co/400x300/png');
-ERROR:  null value in column "name" of relation "category" violates not-null constraint
-DETAIL:  Failing row contains (2, null, https://placehold.co/400x300/png, 2026-12-12 09:16:53.264864+00).
-ERROR:  cannot insert a non-DEFAULT value into column "id"
-DETAIL:  Column "id" is an identity column defined as GENERATED ALWAYS.
-HINT:  Use OVERRIDING SYSTEM VALUE to override.
 -- 7. expect ERROR: invalid category reference (no category 999999)
 insert into public.products (name, image, quantity, price, category_id)
 values ('Orphan pen', 'https://placehold.co/300x300/png', '1 pen', 10, 999999);
-ERROR:  insert or update on table "products" violates foreign key constraint "products_category_id_fkey"
-DETAIL:  Key (category_id)=(999999) is not present in table "category".
+ERROR:  cannot insert a non-DEFAULT value into column "id"
+DETAIL:  Column "id" is an identity column defined as GENERATED ALWAYS.
+HINT:  Use OVERRIDING SYSTEM VALUE to override.
 -- 8. expect ERROR: negative price is rejected by the CHECK constraint
 begin;
+ERROR:  insert or update on table "products" violates foreign key constraint "products_category_id_fkey"
+DETAIL:  Key (category_id)=(999999) is not present in table "category".
 BEGIN
 insert into public.category (name, image)
 values ('Price test category', 'https://placehold.co/400x300/png?text=Test');
@@ -89,9 +89,9 @@ INSERT 0 1
 insert into public.products (name, image, quantity, price, category_id)
 values ('Negative pen', 'https://placehold.co/300x300/png', '1 pen', -5,
         (select id from public.category where name = 'Price test category'));
-rollback;
 ERROR:  new row for relation "products" violates check constraint "products_price_check"
-DETAIL:  Failing row contains (2, Negative pen, https://placehold.co/300x300/png, 1 pen, -5.00, 3, 0, t, 2026-12-12 09:16:53.268517+00).
+DETAIL:  Failing row contains (2, Negative pen, https://placehold.co/300x300/png, 1 pen, -5.00, 3, 0, t, 2026-12-12 16:02:42.62508+00).
+rollback;
 ROLLBACK
 -- 9. expect ERROR: a category that still has products cannot be deleted
 begin;

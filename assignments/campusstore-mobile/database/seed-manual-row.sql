@@ -6,7 +6,7 @@
 -- =====================================================================
 insert into public.products (name, quantity, price, stock, image, category_id)
 select 'Cotton Bath Towel', '1 towel · 70×140 cm', 249.00, 18,
-       'https://placehold.co/300x300/8E7DBE/FFFFFF/png?text=Towel', c.id
+       'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Stacks-of-gym-towels-on-wood-bench.jpg/500px-Stacks-of-gym-towels-on-wood-bench.jpg', c.id
 from public.category c
 where c.name = 'Room Essentials'
 on conflict (category_id, name) do nothing;

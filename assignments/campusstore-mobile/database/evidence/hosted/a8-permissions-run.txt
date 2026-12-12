@@ -1,0 +1,154 @@
+# Hosted project: CampusStore : React-Native — permissions.sql (run twice, no duplicate policies)
+
+-- ===== Policies BEFORE running permissions.sql =====
+-- policies in the public schema
+select tablename, policyname from pg_policies where schemaname = 'public' order by tablename, policyname;
+OK (statement ran; no rows returned)
+
+-- ===== Run 1 =====
+-- =====================================================================
+-- CampusStore — Assignment 8: read-only public catalogue
+--
+-- Three separate layers decide whether an API request succeeds:
+--   1. Table exposure  – the schema/table is reachable through the Data API
+--   2. Privileges      – GRANTs decide WHICH OPERATIONS a role may run
+--   3. RLS policies    – decide WHICH ROWS an allowed operation can see/touch
+-- =====================================================================
+
+-- 1 + 2. Exposure & privileges: the public schema is reachable, and the two
+--        client roles may only SELECT from the two catalogue tables.
+grant usage on schema public to anon, authenticated;
+OK (statement ran; no rows returned)
+
+grant select on public.category to anon, authenticated;
+OK (statement ran; no rows returned)
+
+grant select on public.products to anon, authenticated;
+OK (statement ran; no rows returned)
+
+revoke insert, update, delete, truncate, references, trigger
+  on public.category from anon, authenticated;
+OK (statement ran; no rows returned)
+
+revoke insert, update, delete, truncate, references, trigger
+  on public.products from anon, authenticated;
+OK (statement ran; no rows returned)
+
+-- 3. RLS stays ON (idempotent) …
+alter table public.category enable row level security;
+OK (statement ran; no rows returned)
+
+alter table public.products enable row level security;
+OK (statement ran; no rows returned)
+
+-- … and SELECT-only policies are created ONLY if they do not exist yet
+--    (inspect pg_policies first instead of adding duplicates).
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'category'
+      and policyname = 'Public can read categories'
+  ) then
+    create policy "Public can read categories"
+      on public.category
+      for select
+      to anon, authenticated
+      using (true);                 -- every category is intentionally public
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'products'
+      and policyname = 'Public can read available products'
+  ) then
+    create policy "Public can read available products"
+      on public.products
+      for select
+      to anon, authenticated
+      using (is_available = true);  -- hidden/unavailable products never leave the DB
+  end if;
+end
+$$;
+OK (statement ran; no rows returned)
+
+-- No INSERT / UPDATE / DELETE policies exist on purpose: even if a write
+-- privilege were granted by mistake, RLS would still match zero rows.
+-- ===== Run 2 (re-run: no duplicate policies are created) =====
+-- =====================================================================
+-- CampusStore — Assignment 8: read-only public catalogue
+--
+-- Three separate layers decide whether an API request succeeds:
+--   1. Table exposure  – the schema/table is reachable through the Data API
+--   2. Privileges      – GRANTs decide WHICH OPERATIONS a role may run
+--   3. RLS policies    – decide WHICH ROWS an allowed operation can see/touch
+-- =====================================================================
+
+-- 1 + 2. Exposure & privileges: the public schema is reachable, and the two
+--        client roles may only SELECT from the two catalogue tables.
+grant usage on schema public to anon, authenticated;
+OK (statement ran; no rows returned)
+
+grant select on public.category to anon, authenticated;
+OK (statement ran; no rows returned)
+
+grant select on public.products to anon, authenticated;
+OK (statement ran; no rows returned)
+
+revoke insert, update, delete, truncate, references, trigger
+  on public.category from anon, authenticated;
+OK (statement ran; no rows returned)
+
+revoke insert, update, delete, truncate, references, trigger
+  on public.products from anon, authenticated;
+OK (statement ran; no rows returned)
+
+-- 3. RLS stays ON (idempotent) …
+alter table public.category enable row level security;
+OK (statement ran; no rows returned)
+
+alter table public.products enable row level security;
+OK (statement ran; no rows returned)
+
+-- … and SELECT-only policies are created ONLY if they do not exist yet
+--    (inspect pg_policies first instead of adding duplicates).
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'category'
+      and policyname = 'Public can read categories'
+  ) then
+    create policy "Public can read categories"
+      on public.category
+      for select
+      to anon, authenticated
+      using (true);                 -- every category is intentionally public
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'products'
+      and policyname = 'Public can read available products'
+  ) then
+    create policy "Public can read available products"
+      on public.products
+      for select
+      to anon, authenticated
+      using (is_available = true);  -- hidden/unavailable products never leave the DB
+  end if;
+end
+$$;
+OK (statement ran; no rows returned)
+
+-- No INSERT / UPDATE / DELETE policies exist on purpose: even if a write
+-- privilege were granted by mistake, RLS would still match zero rows.
+-- ===== Policies AFTER two runs =====
+-- policies in the public schema
+select tablename, policyname from pg_policies where schemaname = 'public' order by tablename, policyname;
+ tablename |             policyname            
+-----------+------------------------------------
+ category  | Public can read categories        
+ products  | Public can read available products
+(2 rows)
+

@@ -1,0 +1,35 @@
+# Postman collection run with Newman — hidden
+# baseUrl = https://uxzuipodyxqqfkmrhgkf.supabase.co · apikey = publishable key (redacted)
+# 2026-12-12T18:55:16.631Z
+# Before this run the admin hid the product (SQL, run with 'supabase db query --remote'):
+#   update public.products set is_available = false where name = 'Cold Coffee Can';  → id 10, is_available = f
+
+newman
+
+CampusStore Data API (A8)
+
+Folder Availability
+Sub-folder GET Cold Coffee Can (visible only when is_available)
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 1.06kB, 939ms]
+  Pass  200 OK
+  Pass  returns 0 row(s)
+
+--------------------------------------------------------------------
+|                         |           executed |            failed |
+--------------------------+--------------------+--------------------
+|              iterations |                  1 |                 0 |
+--------------------------+--------------------+--------------------
+|                requests |                  1 |                 0 |
+--------------------------+--------------------+--------------------
+|            test-scripts |                  1 |                 0 |
+--------------------------+--------------------+--------------------
+|      prerequest-scripts |                  0 |                 0 |
+--------------------------+--------------------+--------------------
+|              assertions |                  2 |                 0 |
+--------------------------------------------------------------------
+| total run duration: 1076ms                                       |
+--------------------------------------------------------------------
+| total data received: 2B (approx)                                 |
+--------------------------------------------------------------------
+| average response time: 939ms [min: 939ms, max: 939ms, s.d.: 0µs] |
+--------------------------------------------------------------------

@@ -11,25 +11,26 @@ export default function AppTabs() {
     <Tabs style={styles.root}>
       <TabSlot style={styles.slot} />
       <TabList style={styles.tabList}>
-        <TabTrigger name="index" href={"/" as Href} asChild>
-          <TabButton label="Home" />
+        <TabTrigger name="index" href={'/' as Href} asChild>
+          <TabButton label="Home" icon="🏠" />
         </TabTrigger>
         <TabTrigger name="explore" href="/explore" asChild>
-          <TabButton label="Explore" />
+          <TabButton label="Explore" icon="🧭" />
         </TabTrigger>
       </TabList>
     </Tabs>
   );
 }
 
-type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { label: string };
+type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: string };
 
-function TabButton({ label, isFocused, ...props }: TabButtonProps) {
+function TabButton({ label, icon, isFocused, ...props }: TabButtonProps) {
   return (
     <Pressable {...props} style={styles.tabButton} accessibilityRole="tab">
       <View style={[styles.pill, isFocused && styles.pillActive]}>
-        <Text style={[styles.label, isFocused && styles.labelActive]}>{label}</Text>
+        <Text style={[styles.icon, !isFocused && styles.iconIdle]}>{icon}</Text>
       </View>
+      <Text style={[styles.label, isFocused && styles.labelActive]}>{label}</Text>
     </Pressable>
   );
 }
@@ -42,11 +43,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
-    paddingVertical: 8,
+    paddingTop: 6,
+    paddingBottom: 8,
   },
   tabButton: { flex: 1, alignItems: 'center' },
-  pill: { paddingVertical: 6, paddingHorizontal: 20, borderRadius: 16 },
-  pillActive: { backgroundColor: Colors.mustardSoft },
-  label: { fontSize: 13, color: Colors.muted, fontWeight: '600' },
-  labelActive: { color: Colors.navy },
+  pill: { paddingVertical: 3, paddingHorizontal: 18, borderRadius: 14 },
+  pillActive: { backgroundColor: Colors.brandSoft },
+  icon: { fontSize: 18 },
+  iconIdle: { opacity: 0.55 },
+  label: { fontSize: 12, color: Colors.muted, fontWeight: '700', marginTop: 2 },
+  labelActive: { color: Colors.brand },
 });

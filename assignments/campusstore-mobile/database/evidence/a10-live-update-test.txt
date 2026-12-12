@@ -5,7 +5,7 @@
 update public.products set price = 50 where name = 'Cold Coffee Can' returning id, name, price;
 insert into public.products (name, quantity, price, stock, image, category_id)
 select 'Masala Chai Premix', '10 sachets', 75, 30,
-       'https://placehold.co/300x300/E76F51/FFFFFF/png?text=Chai+Premix', id
+       'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Masala_Chai.JPG/500px-Masala_Chai.JPG', id
 from public.category where name = 'Snacks & Drinks'
 returning id, name, price;
 -- → reopening "Snacks & Drinks" in the app showed ₹50 and the new product (4 items), no source edit

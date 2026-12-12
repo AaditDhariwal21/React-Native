@@ -8,74 +8,74 @@ CampusStore Data API (A8)
 
 Folder Public reads
 Sub-folder GET all categories
-  GET http://127.0.0.1:54321/rest/v1/category?select=id,name,image&order=id.asc [200 OK, 1.06kB, 197ms]
+  GET http://127.0.0.1:54321/rest/v1/category?select=id,name,image&order=id.asc [200 OK, 1.74kB, 42ms]
   Pass  200 OK
   Pass  at least 5 categories
   Pass  rows have id, name, image
   Pass  Stationery category exists
 
 Sub-folder GET all products
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,quantity,price,category_id&order=id.asc [200 OK, 2kB, 44ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,quantity,price,category_id&order=id.asc [200 OK, 2kB, 10ms]
   Pass  200 OK
   Pass  at least 15 products
   Pass  price is a JSON number
 
 Sub-folder GET products by category_id
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price,category_id&category_id=eq.5 [200 OK, 732B, 19ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price,category_id&category_id=eq.5 [200 OK, 732B, 8ms]
   Pass  200 OK
   Pass  returns products
   Pass  every product belongs to the requested category
 
 Sub-folder GET products under ₹100 sorted by price
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc [200 OK, 708B, 17ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc [200 OK, 708B, 7ms]
   Pass  200 OK
   Pass  all prices below 100
   Pass  sorted ascending by price
 
 Folder Denied write
 Sub-folder GET product before write attempt
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Steel%20Water%20Bottle [200 OK, 488B, 13ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Steel%20Water%20Bottle [200 OK, 488B, 8ms]
   Pass  200 OK
 
 Sub-folder PATCH price (no-op) with guest key — must be denied
-  PATCH http://127.0.0.1:54321/rest/v1/products?id=eq.15 [401 Unauthorized, 535B, 24ms]
+  PATCH http://127.0.0.1:54321/rest/v1/products?id=eq.15 [401 Unauthorized, 534B, 16ms]
   Pass  write is denied (401/403)
   Pass  Postgres permission error 42501
 
 Sub-folder GET product after write attempt — unchanged
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&id=eq.15 [200 OK, 466B, 17ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&id=eq.15 [200 OK, 466B, 8ms]
   Pass  200 OK
   Pass  price unchanged
 
 Sub-folder POST new product with guest key — must be denied
-  POST http://127.0.0.1:54321/rest/v1/products [401 Unauthorized, 534B, 22ms]
+  POST http://127.0.0.1:54321/rest/v1/products [401 Unauthorized, 534B, 14ms]
   Pass  insert is denied (401/403)
 
 Folder Availability
 Sub-folder GET Cold Coffee Can (visible only when is_available)
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 480B, 20ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 480B, 7ms]
   Pass  200 OK
   Pass  returns 1 row(s)
 
--------------------------------------------------------------------
-|                         |          executed |            failed |
---------------------------+-------------------+--------------------
-|              iterations |                 1 |                 0 |
---------------------------+-------------------+--------------------
-|                requests |                 9 |                 0 |
---------------------------+-------------------+--------------------
-|            test-scripts |                 9 |                 0 |
---------------------------+-------------------+--------------------
-|      prerequest-scripts |                 0 |                 0 |
---------------------------+-------------------+--------------------
-|              assertions |                21 |                 0 |
--------------------------------------------------------------------
-| total run duration: 1335ms                                      |
--------------------------------------------------------------------
-| total data received: 3.3kB (approx)                             |
--------------------------------------------------------------------
-| average response time: 41ms [min: 13ms, max: 197ms, s.d.: 55ms] |
--------------------------------------------------------------------
+-----------------------------------------------------------------
+|                         |         executed |           failed |
+--------------------------+------------------+-------------------
+|              iterations |                1 |                0 |
+--------------------------+------------------+-------------------
+|                requests |                9 |                0 |
+--------------------------+------------------+-------------------
+|            test-scripts |                9 |                0 |
+--------------------------+------------------+-------------------
+|      prerequest-scripts |                0 |                0 |
+--------------------------+------------------+-------------------
+|              assertions |               21 |                0 |
+-----------------------------------------------------------------
+| total run duration: 820ms                                     |
+-----------------------------------------------------------------
+| total data received: 3.98kB (approx)                          |
+-----------------------------------------------------------------
+| average response time: 13ms [min: 7ms, max: 42ms, s.d.: 10ms] |
+-----------------------------------------------------------------
 
 ## 2) Admin (SQL Editor, postgres role) temporarily hides one product
  id |      name       | is_available 
@@ -90,29 +90,29 @@ CampusStore Data API (A8)
 
 Folder Availability
 Sub-folder GET Cold Coffee Can (visible only when is_available)
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 430B, 114ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 430B, 29ms]
   Pass  200 OK
   Pass  returns 0 row(s)
 
---------------------------------------------------------------------
-|                         |           executed |            failed |
---------------------------+--------------------+--------------------
-|              iterations |                  1 |                 0 |
---------------------------+--------------------+--------------------
-|                requests |                  1 |                 0 |
---------------------------+--------------------+--------------------
-|            test-scripts |                  1 |                 0 |
---------------------------+--------------------+--------------------
-|      prerequest-scripts |                  0 |                 0 |
---------------------------+--------------------+--------------------
-|              assertions |                  2 |                 0 |
---------------------------------------------------------------------
-| total run duration: 258ms                                        |
---------------------------------------------------------------------
-| total data received: 2B (approx)                                 |
---------------------------------------------------------------------
-| average response time: 114ms [min: 114ms, max: 114ms, s.d.: 0µs] |
---------------------------------------------------------------------
+-----------------------------------------------------------------
+|                         |         executed |           failed |
+--------------------------+------------------+-------------------
+|              iterations |                1 |                0 |
+--------------------------+------------------+-------------------
+|                requests |                1 |                0 |
+--------------------------+------------------+-------------------
+|            test-scripts |                1 |                0 |
+--------------------------+------------------+-------------------
+|      prerequest-scripts |                0 |                0 |
+--------------------------+------------------+-------------------
+|              assertions |                2 |                0 |
+-----------------------------------------------------------------
+| total run duration: 106ms                                     |
+-----------------------------------------------------------------
+| total data received: 2B (approx)                              |
+-----------------------------------------------------------------
+| average response time: 29ms [min: 29ms, max: 29ms, s.d.: 0µs] |
+-----------------------------------------------------------------
 
 ## 3) Admin restores the product — it is publicly visible again
  id |      name       | is_available 
@@ -127,26 +127,26 @@ CampusStore Data API (A8)
 
 Folder Availability
 Sub-folder GET Cold Coffee Can (visible only when is_available)
-  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 480B, 109ms]
+  GET http://127.0.0.1:54321/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 480B, 34ms]
   Pass  200 OK
   Pass  returns 1 row(s)
 
---------------------------------------------------------------------
-|                         |           executed |            failed |
---------------------------+--------------------+--------------------
-|              iterations |                  1 |                 0 |
---------------------------+--------------------+--------------------
-|                requests |                  1 |                 0 |
---------------------------+--------------------+--------------------
-|            test-scripts |                  1 |                 0 |
---------------------------+--------------------+--------------------
-|      prerequest-scripts |                  0 |                 0 |
---------------------------+--------------------+--------------------
-|              assertions |                  2 |                 0 |
---------------------------------------------------------------------
-| total run duration: 304ms                                        |
---------------------------------------------------------------------
-| total data received: 49B (approx)                                |
---------------------------------------------------------------------
-| average response time: 109ms [min: 109ms, max: 109ms, s.d.: 0µs] |
---------------------------------------------------------------------
+-----------------------------------------------------------------
+|                         |         executed |           failed |
+--------------------------+------------------+-------------------
+|              iterations |                1 |                0 |
+--------------------------+------------------+-------------------
+|                requests |                1 |                0 |
+--------------------------+------------------+-------------------
+|            test-scripts |                1 |                0 |
+--------------------------+------------------+-------------------
+|      prerequest-scripts |                0 |                0 |
+--------------------------+------------------+-------------------
+|              assertions |                2 |                0 |
+-----------------------------------------------------------------
+| total run duration: 103ms                                     |
+-----------------------------------------------------------------
+| total data received: 49B (approx)                             |
+-----------------------------------------------------------------
+| average response time: 34ms [min: 34ms, max: 34ms, s.d.: 0µs] |
+-----------------------------------------------------------------

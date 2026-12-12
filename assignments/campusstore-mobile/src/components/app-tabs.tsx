@@ -7,8 +7,8 @@ export default function AppTabs() {
   return (
     <NativeTabs
       backgroundColor={Colors.card}
-      indicatorColor={Colors.mustardSoft}
-      labelStyle={{ selected: { color: Colors.navy } }}>
+      indicatorColor={Colors.brandSoft}
+      labelStyle={{ selected: { color: Colors.brand } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

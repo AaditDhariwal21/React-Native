@@ -57,7 +57,7 @@ where name = 'Steel Water Bottle'
   and category_id = (select id from public.category where name = 'Bottles & Flasks');
 
 update public.products
-set image = 'https://placehold.co/300x300/1D4ED8/FFFFFF/png?text=Steel+Bottle+v2'
+set image = 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Stainless_Steel_Water_Bottle.jpg/500px-Stainless_Steel_Water_Bottle.jpg'
 where name = 'Steel Water Bottle'
   and category_id = (select id from public.category where name = 'Bottles & Flasks')
 returning id, name, image;
@@ -67,10 +67,10 @@ from public.products
 where name = 'Steel Water Bottle'
   and category_id = (select id from public.category where name = 'Bottles & Flasks');
 
--- Q7 check: every other product still has its original placehold.co image text
-select count(*) as products_with_v2_image
+-- Q7 check: exactly ONE product now uses the new image
+select count(*) as products_with_new_image
 from public.products
-where image like '%v2%';
+where image = 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Stainless_Steel_Water_Bottle.jpg/500px-Stainless_Steel_Water_Bottle.jpg';
 
 -- Integrity check: no product references a missing category
 select count(*) as orphan_products

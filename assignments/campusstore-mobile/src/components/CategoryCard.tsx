@@ -1,54 +1,59 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import CatalogImage from '@/components/CatalogImage';
 import { Colors } from '@/constants/colors';
 import { Category } from '@/types/category';
 
 type CategoryCardProps = {
   category: Category;
   onPress: (category: Category) => void;
+  tint?: string; // pastel tile background
 };
 
-export default function CategoryCard({ category, onPress }: CategoryCardProps) {
+// One tile of the 3-column "Shop by Category" grid.
+export default function CategoryCard({ category, onPress, tint = Colors.imageBg }: CategoryCardProps) {
   return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      onPress={() => onPress(category)}
-      accessibilityRole="button"
-      accessibilityLabel={`Browse ${category.name}`}>
-      <Image
-        source={{ uri: category.image }}
-        style={styles.image}
-        accessibilityLabel={`${category.name} category image`}
-      />
-      <View style={styles.nameRow}>
-        <Text style={styles.name} numberOfLines={1}>
+    <View style={styles.cell}>
+      <Pressable
+        style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+        onPress={() => onPress(category)}
+        accessibilityRole="button"
+        accessibilityLabel={`Browse ${category.name}`}>
+        <View style={[styles.imageWrap, { backgroundColor: tint }]}>
+          <CatalogImage
+            uri={category.image}
+            label={`${category.name} category image`}
+            fallbackText={category.name}
+            style={styles.image}
+          />
+        </View>
+        <Text style={styles.name} numberOfLines={2}>
           {category.name}
         </Text>
-        <Text style={styles.arrow}>›</Text>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    width: '48%',
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    marginBottom: 14,
+  cell: { width: '33.333%', padding: 5 },
+  tile: { alignItems: 'center' },
+  pressed: { opacity: 0.7 },
+  imageWrap: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 18,
+    padding: 8,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
-  pressed: { opacity: 0.75 },
-  image: { width: '100%', height: 100, backgroundColor: Colors.mustardSoft },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+  image: { width: '100%', height: '100%', borderRadius: 12 },
+  name: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.ink,
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 17,
+    minHeight: 34,
   },
-  name: { flex: 1, fontSize: 14, fontWeight: '700', color: Colors.ink },
-  arrow: { fontSize: 20, color: Colors.muted, marginLeft: 4 },
 });

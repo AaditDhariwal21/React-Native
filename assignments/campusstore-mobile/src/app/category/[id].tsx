@@ -3,14 +3,15 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CatalogImage from '@/components/CatalogImage';
 import ProductCard from '@/components/ProductCard';
 import { Colors } from '@/constants/colors';
 import { Category } from '@/types/category';
@@ -37,7 +38,19 @@ type GridItem = Product | { id: '__spacer'; spacer: true };
 type LoadResult =
   | { key: string; status: 'error'; message: string }
   | { key: string; status: 'not-found' }
-  | { key: string; status: 'ready'; category: Category; products: Product[] };
+  | {
+      key: string;
+      status: 'ready';
+      category: Category;
+      products: Product[];
+      allCategories: Category[];
+    };
+
+const toCategory = (row: CategoryRow): Category => ({
+  id: String(row.id),
+  name: row.name,
+  image: row.image,
+});
 
 export default function CategoryScreen() {
   const router = useRouter();
@@ -61,19 +74,22 @@ export default function CategoryScreen() {
 
     async function loadCategory() {
       try {
-        // Two independent requests → run them in parallel.
-        const [categoryResult, productsResult] = await Promise.all([
+        // Independent requests → run them in parallel.
+        const [categoryResult, productsResult, allCategoriesResult] = await Promise.all([
           client.from('category').select('id, name, image').eq('id', categoryId).maybeSingle(),
           client
             .from('products')
             .select('id, name, image, category_id, quantity, price')
             .eq('category_id', categoryId) // filtered on the server, not in the app
             .order('id', { ascending: true }),
+          // Feeds the category chips row at the top of the screen.
+          client.from('category').select('id, name, image').order('id', { ascending: true }),
         ]);
 
         if (!isActive) return;
 
-        const requestError = categoryResult.error ?? productsResult.error;
+        const requestError =
+          categoryResult.error ?? productsResult.error ?? allCategoriesResult.error;
         if (requestError) {
           setResult({ key, status: 'error', message: requestError.message });
           return;
@@ -86,10 +102,12 @@ export default function CategoryScreen() {
         }
 
         const productRows = (productsResult.data ?? []) as ProductRow[];
+        const allRows = (allCategoriesResult.data ?? []) as CategoryRow[];
         setResult({
           key,
           status: 'ready',
-          category: { id: String(categoryRow.id), name: categoryRow.name, image: categoryRow.image },
+          category: toCategory(categoryRow),
+          allCategories: allRows.map(toCategory),
           products: productRows.map((row) => ({
             id: String(row.id),
             name: row.name,
@@ -127,6 +145,7 @@ export default function CategoryScreen() {
       : null;
   const category = current?.status === 'ready' ? current.category : null;
   const products = current?.status === 'ready' ? current.products : [];
+  const allCategories = current?.status === 'ready' ? current.allCategories : [];
 
   const goHome = () => {
     if (router.canGoBack()) router.back();
@@ -142,7 +161,7 @@ export default function CategoryScreen() {
       <>
         <Stack.Screen options={{ title: 'Loading…' }} />
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={Colors.navy} />
+          <ActivityIndicator size="large" color={Colors.brand} />
           <Text style={styles.stateText}>Loading products…</Text>
         </View>
       </>
@@ -154,8 +173,10 @@ export default function CategoryScreen() {
       <>
         <Stack.Screen options={{ title: 'Category' }} />
         <View style={styles.centered}>
-          <Text style={styles.stateIcon}>⚠️</Text>
-          <Text style={styles.errorTitle}>Couldn&apos;t load this category</Text>
+          <View style={[styles.stateBadge, { backgroundColor: Colors.dangerSoft }]}>
+            <Text style={styles.stateIcon}>⚠️</Text>
+          </View>
+          <Text style={styles.stateTitle}>Couldn&apos;t load this category</Text>
           <Text style={styles.stateText}>{errorMessage}</Text>
           <Pressable
             style={styles.primaryButton}
@@ -173,8 +194,10 @@ export default function CategoryScreen() {
       <>
         <Stack.Screen options={{ title: 'Category' }} />
         <View style={styles.centered}>
-          <Text style={styles.stateIcon}>🔍</Text>
-          <Text style={styles.notFoundTitle}>Category not found</Text>
+          <View style={[styles.stateBadge, { backgroundColor: Colors.brandSoft }]}>
+            <Text style={styles.stateIcon}>🔍</Text>
+          </View>
+          <Text style={[styles.stateTitle, { color: Colors.danger }]}>Category not found</Text>
           <Text style={styles.stateText}>
             We couldn&apos;t find a category with ID “{id ?? 'unknown'}”. Go back and pick one from
             the Home screen.
@@ -192,7 +215,7 @@ export default function CategoryScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
-      <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
+      <Stack.Screen options={{ title: category.name }} />
 
       <FlatList
         data={gridData}
@@ -210,17 +233,48 @@ export default function CategoryScreen() {
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
-          <View style={styles.headerRow}>
-            <Image
-              source={{ uri: category.image }}
-              style={styles.thumb}
-              accessibilityLabel={`${category.name} image`}
-            />
-            <View style={styles.headerText}>
-              <Text style={styles.title}>{category.name}</Text>
-              <Text style={styles.meta}>
-                {products.length} {products.length === 1 ? 'item' : 'items'} on the shelf
-              </Text>
+          <View>
+            {/* Category chips — switch category without going back to Home */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}>
+              {allCategories.map((item) => {
+                const selected = item.id === category.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                    onPress={() => !selected && router.setParams({ id: item.id })}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Show ${item.name}`}>
+                    <CatalogImage
+                      uri={item.image}
+                      label={`${item.name} icon`}
+                      fallbackText={item.name}
+                      style={styles.chipImage}
+                    />
+                    <Text
+                      style={[styles.chipText, selected && styles.chipTextSelected]}
+                      numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.titleRow}>
+              <View style={styles.titleText}>
+                <Text style={styles.title}>{category.name}</Text>
+                <Text style={styles.meta}>
+                  {products.length} {products.length === 1 ? 'item' : 'items'} on the shelf
+                </Text>
+              </View>
+              <View style={styles.pickupPill}>
+                <Text style={styles.pickupText}>⚡ 12 min pickup</Text>
+              </View>
             </View>
           </View>
         }
@@ -228,7 +282,7 @@ export default function CategoryScreen() {
           // Valid category that simply has no products yet (different from "not found").
           <View style={styles.emptyBox}>
             <Text style={styles.stateIcon}>📦</Text>
-            <Text style={styles.emptyTitle}>No products here yet</Text>
+            <Text style={styles.stateTitle}>No products here yet</Text>
             <Text style={styles.stateText}>
               {category.name} is a real category, but its shelf is empty right now. Check back after
               the next restock.
@@ -241,49 +295,90 @@ export default function CategoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Colors.paper },
-  listContent: { padding: 16, flexGrow: 1 },
-  row: { gap: 12 },
-  cell: { flex: 1, marginBottom: 14 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: Colors.mustardSoft },
-  headerText: { flex: 1, marginLeft: 12 },
-  title: { fontSize: 22, fontWeight: '800', color: Colors.ink },
+  safeArea: { flex: 1, backgroundColor: Colors.bg },
+  listContent: { paddingHorizontal: 12, paddingBottom: 24, flexGrow: 1 },
+  row: { gap: 10 },
+  cell: { flex: 1, marginBottom: 10 },
+
+  chipRow: { paddingVertical: 12, gap: 8 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingLeft: 4,
+    paddingRight: 12,
+    paddingVertical: 4,
+  },
+  chipSelected: { backgroundColor: Colors.brandSoft, borderColor: Colors.brand },
+  chipImage: { width: 28, height: 28, borderRadius: 14 },
+  chipText: { fontSize: 13, fontWeight: '700', color: Colors.muted, marginLeft: 6, maxWidth: 140 },
+  chipTextSelected: { color: Colors.brand },
+
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingHorizontal: 2,
+  },
+  titleText: { flex: 1 },
+  title: { fontSize: 21, fontWeight: '900', color: Colors.ink },
   meta: { fontSize: 13, color: Colors.muted, marginTop: 2 },
+  pickupPill: {
+    backgroundColor: Colors.greenSoft,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  pickupText: { fontSize: 12, fontWeight: '800', color: Colors.green },
+
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 32,
-    backgroundColor: Colors.paper,
+    backgroundColor: Colors.bg,
   },
-  stateIcon: { fontSize: 42 },
+  stateBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stateIcon: { fontSize: 34 },
+  stateTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: Colors.ink,
+    marginTop: 12,
+    textAlign: 'center',
+  },
   stateText: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14.5,
+    lineHeight: 21,
     color: Colors.muted,
     textAlign: 'center',
     marginTop: 8,
   },
-  errorTitle: { fontSize: 20, fontWeight: '800', color: Colors.navy, marginTop: 10 },
-  notFoundTitle: { fontSize: 22, fontWeight: '800', color: Colors.danger, marginTop: 12 },
   emptyBox: {
     alignItems: 'center',
     padding: 28,
-    marginTop: 24,
+    marginTop: 12,
     borderRadius: 18,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: Colors.mustard,
+    borderColor: Colors.border,
     backgroundColor: Colors.card,
   },
-  emptyTitle: { fontSize: 19, fontWeight: '800', color: Colors.navy, marginTop: 8 },
   primaryButton: {
     marginTop: 20,
-    backgroundColor: Colors.navy,
-    paddingHorizontal: 22,
+    backgroundColor: Colors.brand,
+    paddingHorizontal: 24,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: 12,
   },
-  primaryButtonText: { color: Colors.white, fontWeight: '700', fontSize: 15 },
+  primaryButtonText: { color: Colors.white, fontWeight: '800', fontSize: 15 },
 });

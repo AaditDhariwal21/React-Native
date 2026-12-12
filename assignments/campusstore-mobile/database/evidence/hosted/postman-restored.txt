@@ -1,0 +1,35 @@
+# Postman collection run with Newman — restored
+# baseUrl = https://uxzuipodyxqqfkmrhgkf.supabase.co · apikey = publishable key (redacted)
+# 2026-12-12T18:55:34.601Z
+# Before this run the admin restored the product:
+#   update public.products set is_available = true where name = 'Cold Coffee Can';  → id 10, is_available = t
+
+newman
+
+CampusStore Data API (A8)
+
+Folder Availability
+Sub-folder GET Cold Coffee Can (visible only when is_available)
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 1.14kB, 1066ms]
+  Pass  200 OK
+  Pass  returns 1 row(s)
+
+-----------------------------------------------------------------------
+|                         |            executed |              failed |
+--------------------------+---------------------+----------------------
+|              iterations |                   1 |                   0 |
+--------------------------+---------------------+----------------------
+|                requests |                   1 |                   0 |
+--------------------------+---------------------+----------------------
+|            test-scripts |                   1 |                   0 |
+--------------------------+---------------------+----------------------
+|      prerequest-scripts |                   0 |                   0 |
+--------------------------+---------------------+----------------------
+|              assertions |                   2 |                   0 |
+-----------------------------------------------------------------------
+| total run duration: 1197ms                                          |
+-----------------------------------------------------------------------
+| total data received: 50B (approx)                                   |
+-----------------------------------------------------------------------
+| average response time: 1066ms [min: 1066ms, max: 1066ms, s.d.: 0µs] |
+-----------------------------------------------------------------------

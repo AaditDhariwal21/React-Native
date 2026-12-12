@@ -1,0 +1,78 @@
+# Postman collection run with Newman — full
+# baseUrl = https://uxzuipodyxqqfkmrhgkf.supabase.co · apikey = publishable key (redacted)
+# 2026-12-12T18:55:00.799Z
+
+newman
+
+CampusStore Data API (A8)
+
+Folder Public reads
+Sub-folder GET all categories
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/category?select=id,name,image&order=id.asc [200 OK, 2.42kB, 2.2s]
+  Pass  200 OK
+  Pass  at least 5 categories
+  Pass  rows have id, name, image
+  Pass  Stationery category exists
+
+Sub-folder GET all products
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,quantity,price,category_id&order=id.asc [200 OK, 2.68kB, 291ms]
+  Pass  200 OK
+  Pass  at least 15 products
+  Pass  price is a JSON number
+
+Sub-folder GET products by category_id
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,price,category_id&category_id=eq.5 [200 OK, 1.41kB, 261ms]
+  Pass  200 OK
+  Pass  returns products
+  Pass  every product belongs to the requested category
+
+Sub-folder GET products under ₹100 sorted by price
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc [200 OK, 1.39kB, 252ms]
+  Pass  200 OK
+  Pass  all prices below 100
+  Pass  sorted ascending by price
+
+Folder Denied write
+Sub-folder GET product before write attempt
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,price&name=eq.Steel%20Water%20Bottle [200 OK, 1.15kB, 145ms]
+  Pass  200 OK
+
+Sub-folder PATCH price (no-op) with guest key — must be denied
+  PATCH https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?id=eq.14 [401 Unauthorized, 1.22kB, 134ms]
+  Pass  write is denied (401/403)
+  Pass  Postgres permission error 42501
+
+Sub-folder GET product after write attempt — unchanged
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,price&id=eq.14 [200 OK, 1.13kB, 111ms]
+  Pass  200 OK
+  Pass  price unchanged
+
+Sub-folder POST new product with guest key — must be denied
+  POST https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products [401 Unauthorized, 1.22kB, 105ms]
+  Pass  insert is denied (401/403)
+
+Folder Availability
+Sub-folder GET Cold Coffee Can (visible only when is_available)
+  GET https://uxzuipodyxqqfkmrhgkf.supabase.co/rest/v1/products?select=id,name,price&name=eq.Cold%20Coffee%20Can [200 OK, 1.14kB, 117ms]
+  Pass  200 OK
+  Pass  returns 1 row(s)
+
+---------------------------------------------------------------------
+|                         |           executed |             failed |
+--------------------------+--------------------+---------------------
+|              iterations |                  1 |                  0 |
+--------------------------+--------------------+---------------------
+|                requests |                  9 |                  0 |
+--------------------------+--------------------+---------------------
+|            test-scripts |                  9 |                  0 |
+--------------------------+--------------------+---------------------
+|      prerequest-scripts |                  0 |                  0 |
+--------------------------+--------------------+---------------------
+|              assertions |                 21 |                  0 |
+---------------------------------------------------------------------
+| total run duration: 4.4s                                          |
+---------------------------------------------------------------------
+| total data received: 3.98kB (approx)                              |
+---------------------------------------------------------------------
+| average response time: 401ms [min: 105ms, max: 2.2s, s.d.: 639ms] |
+---------------------------------------------------------------------

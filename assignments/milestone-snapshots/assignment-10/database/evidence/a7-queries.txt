@@ -6,14 +6,14 @@
 select id, name, image, created_at
 from public.category
 order by id;
- id |       name       |                                image                                |          created_at          
-----+------------------+---------------------------------------------------------------------+------------------------------
-  5 | Stationery       | https://placehold.co/400x300/F4B63F/1F2A44/png?text=Stationery      | 2026-12-12 09:22:18.81275+00
-  6 | Snacks & Drinks  | https://placehold.co/400x300/E76F51/FFFFFF/png?text=Snacks          | 2026-12-12 09:22:18.81275+00
-  7 | Study Gear       | https://placehold.co/400x300/2F8F83/FFFFFF/png?text=Study+Gear      | 2026-12-12 09:22:18.81275+00
-  8 | Bottles & Flasks | https://placehold.co/400x300/3A86FF/FFFFFF/png?text=Bottles         | 2026-12-12 09:22:18.81275+00
-  9 | Room Essentials  | https://placehold.co/400x300/8E7DBE/FFFFFF/png?text=Room+Essentials | 2026-12-12 09:22:18.81275+00
- 10 | Exam Kits        | https://placehold.co/400x300/9CA3AF/FFFFFF/png?text=Exam+Kits       | 2026-12-12 09:22:18.81275+00
+ id |       name       |                                                                                                                                                                                                                                                     image                                                                                                                                                                                                                                                     |          created_at           
+----+------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------
+  5 | Stationery       | https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/GelPen_stub.jpg/500px-GelPen_stub.jpg                                                                                                                                                                                                                                                                                                                                                                                                               | 2026-12-12 16:03:35.479356+00
+  6 | Snacks & Drinks  | https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/073_Potato_chips%2C_Sanok.JPG/500px-073_Potato_chips%2C_Sanok.JPG                                                                                                                                                                                                                                                                                                                                                                                   | 2026-12-12 16:03:35.479356+00
+  7 | Study Gear       | https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sharp_Scientific_Calculator.jpg/500px-Sharp_Scientific_Calculator.jpg                                                                                                                                                                                                                                                                                                                                                                               | 2026-12-12 16:03:35.479356+00
+  8 | Bottles & Flasks | https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Metal_Water_Bottles.jpeg/500px-Metal_Water_Bottles.jpeg                                                                                                                                                                                                                                                                                                                                                                                             | 2026-12-12 16:03:35.479356+00
+  9 | Room Essentials  | https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/ZS_%E4%B8%AD%E5%B1%B1%E5%B8%82_Zhongshan_%E5%8F%A4%E9%8E%AE_Guzhen_%E7%87%88%E9%83%BD%E6%99%82%E4%BB%A3%E9%85%92%E5%BA%97_Light_Era_Hotel_%E7%9D%A1%E6%88%BF_bedroom_desktop_electric_lamp_morning_May_2023_Px3_01.jpg/500px-ZS_%E4%B8%AD%E5%B1%B1%E5%B8%82_Zhongshan_%E5%8F%A4%E9%8E%AE_Guzhen_%E7%87%88%E9%83%BD%E6%99%82%E4%BB%A3%E9%85%92%E5%BA%97_Light_Era_Hotel_%E7%9D%A1%E6%88%BF_bedroom_desktop_electric_lamp_morning_May_2023_Px3_01.jpg | 2026-12-12 16:03:35.479356+00
+ 10 | Exam Kits        | https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Pencil_eraser.jpg/500px-Pencil_eraser.jpg                                                                                                                                                                                                                                                                                                                                                                                                           | 2026-12-12 16:03:35.479356+00
 (6 rows)
 
 -- Q1b. List all products
@@ -146,19 +146,19 @@ select id, name, image
 from public.products
 where name = 'Steel Water Bottle'
   and category_id = (select id from public.category where name = 'Bottles & Flasks');
- id |        name        |                              image                               
-----+--------------------+------------------------------------------------------------------
- 15 | Steel Water Bottle | https://placehold.co/300x300/3A86FF/FFFFFF/png?text=Steel+Bottle
+ id |        name        |                                                                         image                                                                         
+----+--------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ 15 | Steel Water Bottle | https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Stainless_steel_800_ml_H2O_Zone_bottle.JPG/500px-Stainless_steel_800_ml_H2O_Zone_bottle.JPG
 (1 row)
 
 update public.products
-set image = 'https://placehold.co/300x300/1D4ED8/FFFFFF/png?text=Steel+Bottle+v2'
+set image = 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Stainless_Steel_Water_Bottle.jpg/500px-Stainless_Steel_Water_Bottle.jpg'
 where name = 'Steel Water Bottle'
   and category_id = (select id from public.category where name = 'Bottles & Flasks')
 returning id, name, image;
- id |        name        |                                image                                
-----+--------------------+---------------------------------------------------------------------
- 15 | Steel Water Bottle | https://placehold.co/300x300/1D4ED8/FFFFFF/png?text=Steel+Bottle+v2
+ id |        name        |                                                               image                                                               
+----+--------------------+-----------------------------------------------------------------------------------------------------------------------------------
+ 15 | Steel Water Bottle | https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Stainless_Steel_Water_Bottle.jpg/500px-Stainless_Steel_Water_Bottle.jpg
 (1 row)
 
 UPDATE 1
@@ -166,18 +166,18 @@ select id, name, image
 from public.products
 where name = 'Steel Water Bottle'
   and category_id = (select id from public.category where name = 'Bottles & Flasks');
- id |        name        |                                image                                
-----+--------------------+---------------------------------------------------------------------
- 15 | Steel Water Bottle | https://placehold.co/300x300/1D4ED8/FFFFFF/png?text=Steel+Bottle+v2
+ id |        name        |                                                               image                                                               
+----+--------------------+-----------------------------------------------------------------------------------------------------------------------------------
+ 15 | Steel Water Bottle | https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Stainless_Steel_Water_Bottle.jpg/500px-Stainless_Steel_Water_Bottle.jpg
 (1 row)
 
--- Q7 check: every other product still has its original placehold.co image text
-select count(*) as products_with_v2_image
+-- Q7 check: exactly ONE product now uses the new image
+select count(*) as products_with_new_image
 from public.products
-where image like '%v2%';
- products_with_v2_image 
-------------------------
-                      1
+where image = 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Stainless_Steel_Water_Bottle.jpg/500px-Stainless_Steel_Water_Bottle.jpg';
+ products_with_new_image 
+-------------------------
+                       1
 (1 row)
 
 -- Integrity check: no product references a missing category
