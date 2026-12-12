@@ -1,0 +1,118 @@
+-- =====================================================================
+-- CampusStore — Assignment 6: controlled constraint tests
+-- Every "expect ERROR" statement must fail. Nothing here is left behind
+-- in the tables (the one successful insert is rolled back).
+-- =====================================================================
+-- 1. Both tables exist with the exact names, RLS enabled
+select relname as table_name, relrowsecurity as rls_enabled
+from pg_class
+where relnamespace = 'public'::regnamespace and relname in ('category', 'products')
+order by relname;
+ table_name | rls_enabled 
+------------+-------------
+ category   | t
+ products   | t
+(2 rows)
+
+-- 2. Columns, types, nullability and defaults
+select table_name, column_name, data_type, is_nullable, column_default, is_identity
+from information_schema.columns
+where table_schema = 'public' and table_name in ('category', 'products')
+order by table_name, ordinal_position;
+ table_name | column_name  |        data_type         | is_nullable | column_default | is_identity 
+------------+--------------+--------------------------+-------------+----------------+-------------
+ category   | id           | bigint                   | NO          |                | YES
+ category   | name         | text                     | NO          |                | NO
+ category   | image        | text                     | NO          |                | NO
+ category   | created_at   | timestamp with time zone | NO          | now()          | NO
+ products   | id           | bigint                   | NO          |                | YES
+ products   | name         | text                     | NO          |                | NO
+ products   | image        | text                     | NO          |                | NO
+ products   | quantity     | text                     | NO          |                | NO
+ products   | price        | numeric                  | NO          |                | NO
+ products   | category_id  | bigint                   | NO          |                | NO
+ products   | stock        | integer                  | NO          | 0              | NO
+ products   | is_available | boolean                  | NO          | true           | NO
+ products   | created_at   | timestamp with time zone | NO          | now()          | NO
+(13 rows)
+
+-- 3. Constraints (PK, FK, UNIQUE, CHECK)
+select conrelid::regclass as table_name, conname, pg_get_constraintdef(oid) as definition
+from pg_constraint
+where conrelid in ('public.category'::regclass, 'public.products'::regclass)
+order by table_name, conname;
+ table_name |          conname           |                              definition                              
+------------+----------------------------+----------------------------------------------------------------------
+ category   | category_name_key          | UNIQUE (name)
+ category   | category_pkey              | PRIMARY KEY (id)
+ products   | products_category_id_fkey  | FOREIGN KEY (category_id) REFERENCES category(id) ON DELETE RESTRICT
+ products   | products_category_name_key | UNIQUE (category_id, name)
+ products   | products_pkey              | PRIMARY KEY (id)
+ products   | products_price_check       | CHECK ((price >= (0)::numeric))
+ products   | products_stock_check       | CHECK ((stock >= 0))
+(7 rows)
+
+-- 4. A new record receives a generated ID (inside a transaction, then rolled back)
+begin;
+BEGIN
+insert into public.category (name, image)
+values ('ID test category', 'https://placehold.co/400x300/png?text=Test')
+returning id, name, created_at;
+ id |       name       |          created_at           
+----+------------------+-------------------------------
+  1 | ID test category | 2026-12-12 09:16:53.262722+00
+(1 row)
+
+INSERT 0 1
+rollback;
+ROLLBACK
+-- 5. expect ERROR: required field cannot be null
+insert into public.category (name, image) values (null, 'https://placehold.co/400x300/png');
+-- 6. expect ERROR: an explicit id cannot be forced into an "always" identity column
+insert into public.category (id, name, image) values (42, 'Forced id', 'https://placehold.co/400x300/png');
+ERROR:  null value in column "name" of relation "category" violates not-null constraint
+DETAIL:  Failing row contains (2, null, https://placehold.co/400x300/png, 2026-12-12 09:16:53.264864+00).
+ERROR:  cannot insert a non-DEFAULT value into column "id"
+DETAIL:  Column "id" is an identity column defined as GENERATED ALWAYS.
+HINT:  Use OVERRIDING SYSTEM VALUE to override.
+-- 7. expect ERROR: invalid category reference (no category 999999)
+insert into public.products (name, image, quantity, price, category_id)
+values ('Orphan pen', 'https://placehold.co/300x300/png', '1 pen', 10, 999999);
+ERROR:  insert or update on table "products" violates foreign key constraint "products_category_id_fkey"
+DETAIL:  Key (category_id)=(999999) is not present in table "category".
+-- 8. expect ERROR: negative price is rejected by the CHECK constraint
+begin;
+BEGIN
+insert into public.category (name, image)
+values ('Price test category', 'https://placehold.co/400x300/png?text=Test');
+INSERT 0 1
+insert into public.products (name, image, quantity, price, category_id)
+values ('Negative pen', 'https://placehold.co/300x300/png', '1 pen', -5,
+        (select id from public.category where name = 'Price test category'));
+rollback;
+ERROR:  new row for relation "products" violates check constraint "products_price_check"
+DETAIL:  Failing row contains (2, Negative pen, https://placehold.co/300x300/png, 1 pen, -5.00, 3, 0, t, 2026-12-12 09:16:53.268517+00).
+ROLLBACK
+-- 9. expect ERROR: a category that still has products cannot be deleted
+begin;
+BEGIN
+insert into public.category (name, image)
+values ('FK test category', 'https://placehold.co/400x300/png?text=Test');
+INSERT 0 1
+insert into public.products (name, image, quantity, price, category_id)
+values ('FK test pen', 'https://placehold.co/300x300/png', '1 pen', 10,
+        (select id from public.category where name = 'FK test category'));
+INSERT 0 1
+delete from public.category where name = 'FK test category';
+ERROR:  update or delete on table "category" violates foreign key constraint "products_category_id_fkey" on table "products"
+DETAIL:  Key (id)=(4) is still referenced from table "products".
+rollback;
+ROLLBACK
+-- 10. Tables are still empty after the tests
+select (select count(*) from public.category) as categories,
+       (select count(*) from public.products) as products;
+ categories | products 
+------------+----------
+          0 |        0
+(1 row)
+

@@ -1,0 +1,132 @@
+# A8 — redacted request / response evidence (local Supabase, publishable key only)
+
+----------------------------------------------------------------
+GET /category?select=id,name&order=id.asc
+apikey: <publishable key — redacted>
+
+[
+  {
+    "id": 5,
+    "name": "Stationery"
+  },
+  {
+    "id": 6,
+    "name": "Snacks & Drinks"
+  },
+  {
+    "id": 7,
+    "name": "Study Gear"
+  },
+  {
+    "id": 8,
+    "name": "Bottles & Flasks"
+  },
+  {
+    "id": 9,
+    "name": "Room Essentials"
+  },
+  {
+    "id": 10,
+    "name": "Exam Kits"
+  }
+]
+HTTP 200
+
+----------------------------------------------------------------
+GET /products?select=id,name,price,category_id&category_id=eq.6&order=id.asc
+apikey: <publishable key — redacted>
+
+[
+  {
+    "id": 8,
+    "name": "Cold Coffee Can",
+    "price": 45.0,
+    "category_id": 6
+  },
+  {
+    "id": 9,
+    "name": "Roasted Peanut Chikki",
+    "price": 30.0,
+    "category_id": 6
+  },
+  {
+    "id": 10,
+    "name": "Masala Instant Noodles",
+    "price": 56.0,
+    "category_id": 6
+  }
+]
+HTTP 200
+
+----------------------------------------------------------------
+GET /products?select=id,name,price&price=lt.100&order=price.asc
+apikey: <publishable key — redacted>
+
+[
+  {
+    "id": 9,
+    "name": "Roasted Peanut Chikki",
+    "price": 30.0
+  },
+  {
+    "id": 8,
+    "name": "Cold Coffee Can",
+    "price": 45.0
+  },
+  {
+    "id": 10,
+    "name": "Masala Instant Noodles",
+    "price": 56.0
+  },
+  {
+    "id": 6,
+    "name": "A4 Ruled Lab Notebook",
+    "price": 85.0
+  },
+  {
+    "id": 5,
+    "name": "Neon Highlighters",
+    "price": 99.0
+  }
+]
+HTTP 200
+
+----------------------------------------------------------------
+GET /products?select=id,name,price&id=eq.15
+apikey: <publishable key — redacted>
+
+[
+  {
+    "id": 15,
+    "name": "Steel Water Bottle",
+    "price": 349.0
+  }
+]
+HTTP 200
+
+----------------------------------------------------------------
+PATCH /products?id=eq.15
+apikey: <publishable key — redacted>
+Content-Type: application/json
+Body: {"price": 349}
+
+{
+  "code": "42501",
+  "details": null,
+  "hint": "Grant the required privileges to the current role with: GRANT UPDATE ON public.products TO anon;",
+  "message": "permission denied for table products"
+}
+HTTP 401
+
+----------------------------------------------------------------
+GET /products?select=id,name,price&id=eq.15
+apikey: <publishable key — redacted>
+
+[
+  {
+    "id": 15,
+    "name": "Steel Water Bottle",
+    "price": 349.0
+  }
+]
+HTTP 200

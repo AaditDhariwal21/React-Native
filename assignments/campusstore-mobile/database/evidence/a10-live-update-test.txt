@@ -1,0 +1,32 @@
+# A10 — live update test (statements run by the admin in the SQL Editor while the app was open)
+# Screenshots: docs/screenshots/a10/13-db-price-update-and-new-product-visible.png and 14-after-restore.png
+
+-- 1) change one product's price and insert a brand-new product
+update public.products set price = 50 where name = 'Cold Coffee Can' returning id, name, price;
+insert into public.products (name, quantity, price, stock, image, category_id)
+select 'Masala Chai Premix', '10 sachets', 75, 30,
+       'https://placehold.co/300x300/E76F51/FFFFFF/png?text=Chai+Premix', id
+from public.category where name = 'Snacks & Drinks'
+returning id, name, price;
+-- → reopening "Snacks & Drinks" in the app showed ₹50 and the new product (4 items), no source edit
+
+-- 2) restore the catalogue to its seeded state
+update public.products set price = 45 where name = 'Cold Coffee Can';
+delete from public.products where name = 'Masala Chai Premix';
+
+-- Final state after the test:
+     category     | products 
+------------------+----------
+ Stationery       |        4
+ Snacks & Drinks  |        3
+ Study Gear       |        3
+ Bottles & Flasks |        2
+ Room Essentials  |        3
+ Exam Kits        |        0
+(6 rows)
+
+ id |      name       | price 
+----+-----------------+-------
+  8 | Cold Coffee Can | 45.00
+(1 row)
+

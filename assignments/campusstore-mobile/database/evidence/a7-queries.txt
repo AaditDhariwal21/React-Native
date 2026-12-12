@@ -1,0 +1,192 @@
+-- =====================================================================
+-- CampusStore — Assignment 7: SQL query exercises
+-- Results of running this file are saved in database/evidence/a7-queries.txt
+-- =====================================================================
+-- Q1a. List all categories
+select id, name, image, created_at
+from public.category
+order by id;
+ id |       name       |                                image                                |          created_at          
+----+------------------+---------------------------------------------------------------------+------------------------------
+  5 | Stationery       | https://placehold.co/400x300/F4B63F/1F2A44/png?text=Stationery      | 2026-12-12 09:22:18.81275+00
+  6 | Snacks & Drinks  | https://placehold.co/400x300/E76F51/FFFFFF/png?text=Snacks          | 2026-12-12 09:22:18.81275+00
+  7 | Study Gear       | https://placehold.co/400x300/2F8F83/FFFFFF/png?text=Study+Gear      | 2026-12-12 09:22:18.81275+00
+  8 | Bottles & Flasks | https://placehold.co/400x300/3A86FF/FFFFFF/png?text=Bottles         | 2026-12-12 09:22:18.81275+00
+  9 | Room Essentials  | https://placehold.co/400x300/8E7DBE/FFFFFF/png?text=Room+Essentials | 2026-12-12 09:22:18.81275+00
+ 10 | Exam Kits        | https://placehold.co/400x300/9CA3AF/FFFFFF/png?text=Exam+Kits       | 2026-12-12 09:22:18.81275+00
+(6 rows)
+
+-- Q1b. List all products
+select id, name, quantity, price, stock, is_available, category_id
+from public.products
+order by id;
+ id |                 name                  |        quantity        |  price  | stock | is_available | category_id 
+----+---------------------------------------+------------------------+---------+-------+--------------+-------------
+  4 | Geometry Box with Compass             | 1 box · 9 tools        |  150.00 |    25 | t            |           5
+  5 | Neon Highlighters                     | Pack of 4              |   99.00 |    45 | t            |           5
+  6 | A4 Ruled Lab Notebook                 | 1 notebook · 172 pages |   85.00 |    90 | t            |           5
+  7 | Gel Pen Set (Blue & Black)            | Pack of 10 pens        |  120.00 |    60 | t            |           5
+  8 | Cold Coffee Can                       | 200 ml can             |   45.00 |    48 | t            |           6
+  9 | Roasted Peanut Chikki                 | 100 g bar              |   30.00 |    80 | t            |           6
+ 10 | Masala Instant Noodles                | Pack of 4 · 280 g      |   56.00 |   120 | t            |           6
+ 11 | Clipboard with Exam Pad               | 1 board + 50 sheets    |  130.00 |    40 | t            |           7
+ 12 | Cotton Lab Apron (White)              | Size M                 |  240.00 |    30 | t            |           7
+ 13 | Scientific Calculator (417 functions) | 1 unit · battery incl. | 1150.00 |    12 | t            |           7
+ 14 | Insulated Coffee Flask                | 500 ml                 |  499.00 |    20 | t            |           8
+ 15 | Steel Water Bottle                    | 750 ml                 |  349.00 |    35 | t            |           8
+ 16 | Extension Board (4 sockets)           | 1.5 m cable            |  399.00 |    22 | t            |           9
+ 17 | Rechargeable LED Desk Lamp            | 1 lamp · USB-C         |  649.00 |    15 | t            |           9
+ 32 | Cotton Bath Towel                     | 1 towel · 70×140 cm    |  249.00 |    18 | t            |           9
+(15 rows)
+
+-- Q2. Products belonging to one selected category (resolved by name, not a hard-coded id)
+select p.id, p.name, p.quantity, p.price
+from public.products p
+where p.category_id = (select id from public.category where name = 'Stationery')
+order by p.name;
+ id |            name            |        quantity        | price  
+----+----------------------------+------------------------+--------
+  6 | A4 Ruled Lab Notebook      | 1 notebook · 172 pages |  85.00
+  7 | Gel Pen Set (Blue & Black) | Pack of 10 pens        | 120.00
+  4 | Geometry Box with Compass  | 1 box · 9 tools        | 150.00
+  5 | Neon Highlighters          | Pack of 4              |  99.00
+(4 rows)
+
+-- Q3. Case-insensitive partial name search ("COFFEE" matches "Cold Coffee Can" …)
+select id, name, price
+from public.products
+where name ilike '%COFFEE%'
+order by name;
+ id |          name          | price  
+----+------------------------+--------
+  8 | Cold Coffee Can        |  45.00
+ 14 | Insulated Coffee Flask | 499.00
+(2 rows)
+
+-- Q4a. Products priced below ₹100
+select id, name, price
+from public.products
+where price < 100
+order by price asc;
+ id |          name          | price 
+----+------------------------+-------
+  9 | Roasted Peanut Chikki  | 30.00
+  8 | Cold Coffee Can        | 45.00
+ 10 | Masala Instant Noodles | 56.00
+  6 | A4 Ruled Lab Notebook  | 85.00
+  5 | Neon Highlighters      | 99.00
+(5 rows)
+
+-- Q4b. All products sorted by ascending price
+select id, name, price
+from public.products
+order by price asc, name asc;
+ id |                 name                  |  price  
+----+---------------------------------------+---------
+  9 | Roasted Peanut Chikki                 |   30.00
+  8 | Cold Coffee Can                       |   45.00
+ 10 | Masala Instant Noodles                |   56.00
+  6 | A4 Ruled Lab Notebook                 |   85.00
+  5 | Neon Highlighters                     |   99.00
+  7 | Gel Pen Set (Blue & Black)            |  120.00
+ 11 | Clipboard with Exam Pad               |  130.00
+  4 | Geometry Box with Compass             |  150.00
+ 12 | Cotton Lab Apron (White)              |  240.00
+ 32 | Cotton Bath Towel                     |  249.00
+ 15 | Steel Water Bottle                    |  349.00
+ 16 | Extension Board (4 sockets)           |  399.00
+ 14 | Insulated Coffee Flask                |  499.00
+ 17 | Rechargeable LED Desk Lamp            |  649.00
+ 13 | Scientific Calculator (417 functions) | 1150.00
+(15 rows)
+
+-- Q5. Join products to their category names
+select p.id, p.name as product, c.name as category, p.price
+from public.products p
+join public.category c on c.id = p.category_id
+order by c.name, p.name;
+ id |                product                |     category     |  price  
+----+---------------------------------------+------------------+---------
+ 14 | Insulated Coffee Flask                | Bottles & Flasks |  499.00
+ 15 | Steel Water Bottle                    | Bottles & Flasks |  349.00
+ 32 | Cotton Bath Towel                     | Room Essentials  |  249.00
+ 16 | Extension Board (4 sockets)           | Room Essentials  |  399.00
+ 17 | Rechargeable LED Desk Lamp            | Room Essentials  |  649.00
+  8 | Cold Coffee Can                       | Snacks & Drinks  |   45.00
+ 10 | Masala Instant Noodles                | Snacks & Drinks  |   56.00
+  9 | Roasted Peanut Chikki                 | Snacks & Drinks  |   30.00
+  6 | A4 Ruled Lab Notebook                 | Stationery       |   85.00
+  7 | Gel Pen Set (Blue & Black)            | Stationery       |  120.00
+  4 | Geometry Box with Compass             | Stationery       |  150.00
+  5 | Neon Highlighters                     | Stationery       |   99.00
+ 11 | Clipboard with Exam Pad               | Study Gear       |  130.00
+ 12 | Cotton Lab Apron (White)              | Study Gear       |  240.00
+ 13 | Scientific Calculator (417 functions) | Study Gear       | 1150.00
+(15 rows)
+
+-- Q6. Count products per category, INCLUDING categories without products (LEFT JOIN)
+select c.id, c.name as category, count(p.id) as product_count
+from public.category c
+left join public.products p on p.category_id = c.id
+group by c.id, c.name
+order by c.id;
+ id |     category     | product_count 
+----+------------------+---------------
+  5 | Stationery       |             4
+  6 | Snacks & Drinks  |             3
+  7 | Study Gear       |             3
+  8 | Bottles & Flasks |             2
+  9 | Room Essentials  |             3
+ 10 | Exam Kits        |             0
+(6 rows)
+
+-- Q7. Targeted image update: change ONE product's image, then verify
+--     (before) → update with a WHERE that matches exactly one row → (after)
+select id, name, image
+from public.products
+where name = 'Steel Water Bottle'
+  and category_id = (select id from public.category where name = 'Bottles & Flasks');
+ id |        name        |                              image                               
+----+--------------------+------------------------------------------------------------------
+ 15 | Steel Water Bottle | https://placehold.co/300x300/3A86FF/FFFFFF/png?text=Steel+Bottle
+(1 row)
+
+update public.products
+set image = 'https://placehold.co/300x300/1D4ED8/FFFFFF/png?text=Steel+Bottle+v2'
+where name = 'Steel Water Bottle'
+  and category_id = (select id from public.category where name = 'Bottles & Flasks')
+returning id, name, image;
+ id |        name        |                                image                                
+----+--------------------+---------------------------------------------------------------------
+ 15 | Steel Water Bottle | https://placehold.co/300x300/1D4ED8/FFFFFF/png?text=Steel+Bottle+v2
+(1 row)
+
+UPDATE 1
+select id, name, image
+from public.products
+where name = 'Steel Water Bottle'
+  and category_id = (select id from public.category where name = 'Bottles & Flasks');
+ id |        name        |                                image                                
+----+--------------------+---------------------------------------------------------------------
+ 15 | Steel Water Bottle | https://placehold.co/300x300/1D4ED8/FFFFFF/png?text=Steel+Bottle+v2
+(1 row)
+
+-- Q7 check: every other product still has its original placehold.co image text
+select count(*) as products_with_v2_image
+from public.products
+where image like '%v2%';
+ products_with_v2_image 
+------------------------
+                      1
+(1 row)
+
+-- Integrity check: no product references a missing category
+select count(*) as orphan_products
+from public.products p
+left join public.category c on c.id = p.category_id
+where c.id is null;
+ orphan_products 
+-----------------
+               0
+(1 row)
+
